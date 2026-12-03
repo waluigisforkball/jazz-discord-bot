@@ -1,0 +1,64 @@
+name: Jazz Hands game day
+
+on:
+  schedule:
+    # Morning preview thread: 15:00 UTC = 8 AM MT
+    - cron: "0 15 * * *"
+    # Game windows, every 10 min: noon MT -> ~2 AM MT (19:00-08:50 UTC).
+    # Catches finals for matinees and late tips. Runs exit in seconds on off days.
+    - cron: "*/10 19-23 * * *"
+    - cron: "*/10 0-8 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = print what would post, touch nothing (chart saved as an artifact)"
+        default: "1"
+      game_date:
+        description: "Pretend today is YYYYMMDD (optional, for testing)"
+        required: false
+
+# Never let two runs overlap (prevents double posts).
+concurrency:
+  group: gameday
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # to commit state/games.json
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Run Jazz Hands
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_FORUM_ID: ${{ secrets.DISCORD_FORUM_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          GAME_DATE: ${{ github.event.inputs.game_date }}
+        run: python -m jazzhands.run
+
+      - name: Upload chart preview (dry runs)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winprob-chart
+          path: winprob.png
+          if-no-files-found: ignore
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state/games.json 2>/dev/null || exit 0
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: game-day state [skip ci]"
+          git pull --rebase --quiet && git push

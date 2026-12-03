@@ -9,7 +9,7 @@ import os
 
 WEBHOOK_URL = os.environ["WEBHOOK_ANALYTICS"]
 JAZZ_TEAM_ID = 1610612762
-EMBED_COLOR = 0x002B5C
+EMBED_COLOR = 0x4E008E
 
 
 def get_standings():
@@ -75,11 +75,11 @@ def post_standings(west_teams):
         "title": "📊 Western Conference Standings",
         "description": f"{seed_desc}\n\n{table}",
         "color": EMBED_COLOR,
-        "footer": {"text": "Utah Jazz Discord Bot • Updated every Monday • Data via NBA.com"}
+        "footer": {"text": "Jazz Hands 🎷 • Updated every Monday • Data via NBA.com"}
     }
 
     payload = {
-        "username": "Jazz Bot",
+        "username": "Jazz Hands",
         "embeds": [embed]
     }
 
