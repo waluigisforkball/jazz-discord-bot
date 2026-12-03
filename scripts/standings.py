@@ -76,19 +76,19 @@ def post(west: list[dict]) -> None:
         gb = "—" if t["gb"] == 0 else f"{t['gb']:g}"
         line = f"{i}. {t['name']} ({t['w']}-{t['l']}, {t['pct']:.3f}) GB: {gb}"
         if t["id"] == JAZZ_BDL_ID:
-            line = f"**{line} ← 🎷**"
-            seed_note = ("✅ Playoff seed" if i <= 6 else
-                         "🎯 Play-In spot" if i <= 10 else "📉 Outside the picture") + f" (#{i})"
+            line = f"**{line}  ← Jazz**"
+            seed_note = ("Playoff seed" if i <= 6 else
+                         "Play-In spot" if i <= 10 else "Outside the picture") + f" (#{i})"
         lines.append(line)
     embed = {
-        "title": "📊 Western Conference Standings",
+        "title": "Western Conference Standings",
         "description": f"{seed_note}\n\n" + "\n".join(lines),
         "color": PURPLE,
-        "footer": {"text": "Jazz Hands 🎷 • Mondays • by win % (no tiebreakers)"},
+        "footer": {"text": "Jazz Hands • Mondays • by win % (no tiebreakers)"},
     }
     r = requests.post(WEBHOOK_URL, json={"username": "Jazz Hands", "embeds": [embed]}, timeout=20)
     r.raise_for_status()
-    print("✅ Standings posted")
+    print("Standings posted")
 
 
 if __name__ == "__main__":

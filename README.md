@@ -1,10 +1,10 @@
-# Jazz Hands 🎷
+# Jazz Hands
 
 Game-day automation for the Utah Jazz Discord. Runs free on GitHub Actions with free data from [balldontlie](https://www.balldontlie.io). There's no server to host and nothing left running.
 
 **Every Jazz game day**
-- **Morning (8 AM MT):** a new post in the `#game-day` forum, e.g. `🎷 UTA vs LAL · Dec 5`, with a preview card showing the tip-off in each person's local time, home or road, and both teams' records (overall + home/road). Tagged Home or Away.
-- **At the final (checked every 10 min):** a final card in the same thread with the score, quarter-by-quarter linescore and the Jazz's new record. The thread renames itself to `✅ UTA 118–114 LAL · Dec 5` and gets a W or L tag.
+- **Morning (8 AM MT):** a new post in the `#game-day` forum, e.g. `UTA vs LAL · Dec 5`, with a preview card showing the tip-off in each person's local time, home or road, and both teams' records (overall + home/road). Tagged Home or Away.
+- **At the final (checked every 10 min):** a final card in the same thread with the score, quarter-by-quarter linescore and the Jazz's new record. The thread renames itself to `UTA 118–114 LAL · Dec 5` and gets a W or L tag.
 
 **Every Monday:** West standings in `#analytics`, calculated from this season's results (by win %; official tiebreakers aren't applied).
 
@@ -51,7 +51,7 @@ Drop square PNGs (under 256 KB, ~128×128) into `/emojis` and push. The **Upload
 
 | File | Used for |
 |---|---|
-| `jazz.png` | Jazz icon on cards (falls back to 🎷) |
+| `jazz.png` | Jazz icon on cards (none if not uploaded) |
 | `team_lal.png`, `team_den.png`, … | Opponent icon next to team names (`team_<abbr>`, lowercase) |
 
 ---

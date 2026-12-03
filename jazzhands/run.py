@@ -24,7 +24,7 @@ from .config import (BOT_NAME, ET, LOSS_GRAY, MT, PURPLE, STATE_PATH, TAG_AWAY,
                      TAG_HOME, TAG_LOSS, TAG_WIN, env_flag)
 from .discord_api import Discord
 
-FOOTER = {"text": f"{BOT_NAME} 🎷"}
+FOOTER = {"text": BOT_NAME}
 
 
 # --- state -------------------------------------------------------------------
@@ -53,7 +53,7 @@ class Emoji:
         self.t = table
 
     def jazz(self) -> str:
-        return self.t.get("jazz", "🎷")
+        return self.t.get("jazz", "")
 
     def team(self, abbr: str) -> str:
         return self.t.get(f"team_{abbr.lower()}", "")
@@ -71,13 +71,12 @@ def ot_label(g: bdl.Game) -> str:
 
 def preview_title(g: bdl.Game, date_iso: str) -> str:
     sep = "vs" if g.jazz_home else "@"
-    return f"🎷 {g.jazz.abbr} {sep} {g.opp.abbr} · {short_date(g.start, date_iso)}"
+    return f"{g.jazz.abbr} {sep} {g.opp.abbr} · {short_date(g.start, date_iso)}"
 
 
 def final_title(g: bdl.Game, date_iso: str) -> str:
-    mark = "✅" if g.jazz_won else "❌"
     ot = f" ({ot_label(g)})" if g.overtime else ""
-    return (f"{mark} {g.jazz.abbr} {g.jazz.score}–{g.opp.score} {g.opp.abbr}{ot}"
+    return (f"{g.jazz.abbr} {g.jazz.score}–{g.opp.score} {g.opp.abbr}{ot}"
             f" · {short_date(g.start, date_iso)}")
 
 
@@ -86,19 +85,19 @@ def preview_message(g: bdl.Game, rec: dict, e: Emoji) -> dict:
     lines = []
     if g.start:
         ts = int(g.start.timestamp())
-        lines.append(f"🕖 **Tip-off:** <t:{ts}:F> (<t:{ts}:R>)")
-    lines.append("🏠 Home game" if g.jazz_home else "✈️ Road game")
+        lines.append(f"**Tip-off:** <t:{ts}:F> (<t:{ts}:R>)")
+    lines.append("Home game" if g.jazz_home else "Road game")
     jz, oz = rec["jazz"], rec["opp"]
     jazz_split = f"Home {jz[1]}" if g.jazz_home else f"Road {jz[2]}"
     opp_split = f"Road {oz[2]}" if g.jazz_home else f"Home {oz[1]}"
     fields = [
-        {"name": f"{e.team('uta') or e.jazz()} Utah Jazz",
+        {"name": f"{e.team('uta') or e.jazz()} Utah Jazz".strip(),
          "value": f"**{jz[0]}** · {jazz_split}", "inline": True},
         {"name": f"{e.team(g.opp.abbr)} {g.opp.name}".strip(),
          "value": f"**{oz[0]}** · {opp_split}", "inline": True},
     ]
     embed = {
-        "title": f"{e.jazz()} Jazz {where} {g.opp.name}"[:256],
+        "title": f"{e.jazz()} Jazz {where} {g.opp.name}".strip()[:256],
         "description": "\n".join(lines),
         "color": PURPLE,
         "fields": fields,
@@ -125,12 +124,12 @@ def final_message(g: bdl.Game, jazz_record: str, e: Emoji) -> dict:
     won = g.jazz_won
     status = "Final" + (f"/{ot_label(g)}" if g.overtime else "")
     desc = [f"{e.jazz()} **Utah Jazz {g.jazz.score}** — {g.opp.score} {g.opp.name} "
-            f"{e.team(g.opp.abbr)}".rstrip(),
+            f"{e.team(g.opp.abbr)}".strip(),
             f"*{status}* · Jazz now **{jazz_record}**"]
     if g.jazz_q and sum(g.jazz_q):
         desc.append(linescore(g))
     embed = {
-        "title": f"{'✅ WIN' if won else '❌ LOSS'} — Jazz {g.jazz.score}–{g.opp.score}",
+        "title": f"{'WIN' if won else 'LOSS'} — Jazz {g.jazz.score}–{g.opp.score}",
         "description": "\n".join(desc),
         "color": PURPLE if won else LOSS_GRAY,
         "footer": FOOTER,

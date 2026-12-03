@@ -4,7 +4,7 @@ One-time (re-runnable) upload of custom emojis to the Jazz Hands application.
 Drop PNGs in /emojis and run the "Upload emojis" workflow. The filename becomes
 the emoji name, and the bot looks for these names:
 
-  jazz.png        Jazz icon used on cards and titles (falls back to 🎷)
+  jazz.png        Jazz icon used on cards (optional)
   team_uta.png    optional; team_<abbr>.png for opponents, e.g. team_lal.png,
                   team_den.png (abbreviations: UTA, GSW, NYK, NOP, SAS, WAS...)
 

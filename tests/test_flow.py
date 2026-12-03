@@ -69,7 +69,7 @@ class FakeDiscord:
         return {"home": "t_home", "away": "t_away", "w": "t_w", "l": "t_l"}
 
     def app_emojis(self):
-        return {"jazz": "<:jazz:1>", "team_lal": "<:team_lal:2>"}
+        return {}
 
     def create_forum_post(self, forum_id, name, message, tag_ids=None):
         self.calls.append(("create", name, message, tag_ids))
@@ -114,7 +114,7 @@ def test_full_game_day():
         assert _run(game("2026-12-04T02:00:00Z"), path, fake, apis) == 0
         assert [c[0] for c in fake.calls] == ["create"]
         _, name, msg, tags = fake.calls[0]
-        assert name == "🎷 UTA vs LAL · Dec 3" and tags == ["t_home"]
+        assert name == "UTA vs LAL · Dec 3" and tags == ["t_home"]
         blob = json.dumps(msg, ensure_ascii=False)
         assert "**1-2** · Home 1-1" in blob and "**2-1** · Road 1-1" in blob
         assert apis[-1].calls <= 4                  # stays under the free 5/min limit
@@ -125,9 +125,9 @@ def test_full_game_day():
         assert _run(game(), path, fake, apis) == 0
         assert [c[0] for c in fake.calls] == ["create", "send", "edit"]
         card, edit = fake.calls[1][2]["embeds"][0], fake.calls[2][2]
-        assert card["title"] == "✅ WIN — Jazz 118–114" and "OT" in card["description"]
+        assert card["title"] == "WIN — Jazz 118–114" and "OT" in card["description"]
         assert "UTA    29   27   22   28   12   118" in card["description"]
-        assert edit["name"] == "✅ UTA 118–114 LAL (OT) · Dec 3"
+        assert edit["name"] == "UTA 118–114 LAL (OT) · Dec 3"
         assert set(edit["applied_tags"]) == {"t_home", "t_w"}
         assert apis[-1].calls <= 4
         # nothing repeats afterwards
