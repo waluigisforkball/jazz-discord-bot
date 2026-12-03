@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "1 = print what would post, touch nothing (chart saved as an artifact)"
+        description: "1 = print what would post, touch nothing"
         default: "1"
       game_date:
         description: "Pretend today is YYYYMMDD (optional, for testing)"
@@ -41,17 +41,10 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_FORUM_ID: ${{ secrets.DISCORD_FORUM_ID }}
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
           GAME_DATE: ${{ github.event.inputs.game_date }}
         run: python -m jazzhands.run
-
-      - name: Upload chart preview (dry runs)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: winprob-chart
-          path: winprob.png
-          if-no-files-found: ignore
 
       - name: Save state
         if: always()

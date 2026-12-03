@@ -1,102 +1,99 @@
 """
-standings.py
-Posts Western Conference standings every Monday morning to #analytics.
-Free NBA API, no key required.
+standings.py — Western Conference standings, posted Mondays to #analytics.
+
+Built from balldontlie's free games data: counts every finished regular-season
+game this season. Order is by win %; official NBA tiebreakers aren't applied.
 """
 
-import requests
+from __future__ import annotations
+
 import os
+import sys
+import time
+from datetime import datetime
 
+import requests
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from jazzhands.config import ET, JAZZ_BDL_ID, PURPLE  # noqa: E402
+
+API = "https://api.balldontlie.io/v1"
 WEBHOOK_URL = os.environ["WEBHOOK_ANALYTICS"]
-JAZZ_TEAM_ID = 1610612762
-EMBED_COLOR = 0x4E008E
+HEADERS = {"Authorization": os.environ["BALLDONTLIE_API_KEY"]}
 
 
-def get_standings():
-    url = "https://cdn.nba.com/static/json/staticData/seasonSummary.json"
-    
-    try:
-        res = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
-        data = res.json()
-        # Try the live standings endpoint instead
-    except:
-        pass
-
-    # Primary: live standings endpoint
-    url = "https://cdn.nba.com/static/json/liveData/standings/standings_00.json"
-    try:
-        res = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
-        data = res.json()
-        standings = data["standings"]["teams"]
-        
-        west = [t for t in standings if t["conference"] == "West"]
-        west.sort(key=lambda x: (int(x["losses"]), -int(x["wins"])))
-        return west
-    except Exception as e:
-        print(f"Error fetching standings: {e}")
-        return []
+def current_season() -> int:
+    now = datetime.now(ET)
+    return now.year if now.month >= 10 else now.year - 1
 
 
-def format_standings(west_teams):
-    lines = []
-    jazz_pos = None
+def all_games(season: int) -> list[dict]:
+    games, cursor = [], None
+    while True:
+        params = [("seasons[]", season), ("per_page", 100)]
+        if cursor:
+            params.append(("cursor", cursor))
+        for attempt in range(4):
+            r = requests.get(f"{API}/games", params=params, headers=HEADERS, timeout=20)
+            if r.status_code != 429:
+                break
+            time.sleep(20 * (attempt + 1))
+        r.raise_for_status()
+        data = r.json()
+        games += data.get("data", [])
+        cursor = (data.get("meta") or {}).get("next_cursor")
+        if not cursor:
+            return games
+        time.sleep(13)          # free tier: 5 requests/minute
 
-    for i, team in enumerate(west_teams[:15], 1):
-        name = f"{team['teamCity']} {team['teamName']}"
-        w = team["wins"]
-        l = team["losses"]
-        pct = team["winPct"]
-        gb = team["gamesBehind"] if team["gamesBehind"] != "0" else "—"
 
-        is_jazz = team["teamId"] == JAZZ_TEAM_ID
-        if is_jazz:
-            jazz_pos = i
-            line = f"**{i}. {name} ({w}-{l}, {pct}) GB: {gb} ← 🎷**"
-        else:
-            line = f"{i}. {name} ({w}-{l}, {pct}) GB: {gb}"
+def west_table(games: list[dict]) -> list[dict]:
+    teams: dict[int, dict] = {}
+    for g in games:
+        if g.get("postseason") or not str(g.get("status", "")).lower().startswith("final"):
+            continue
+        for side, other in (("home", "visitor"), ("visitor", "home")):
+            t = g[f"{side}_team"]
+            row = teams.setdefault(t["id"], {"id": t["id"], "name": t["full_name"],
+                                             "conf": t.get("conference"), "w": 0, "l": 0})
+            won = (g[f"{side}_team_score"] or 0) > (g[f"{other}_team_score"] or 0)
+            row["w" if won else "l"] += 1
+    west = [t for t in teams.values() if t["conf"] == "West"]
+    for t in west:
+        gp = t["w"] + t["l"]
+        t["pct"] = t["w"] / gp if gp else 0.0
+    west.sort(key=lambda t: (t["pct"], t["w"]), reverse=True)
+    if west:
+        lead = west[0]
+        for t in west:
+            t["gb"] = ((lead["w"] - t["w"]) + (t["l"] - lead["l"])) / 2
+    return west
+
+
+def post(west: list[dict]) -> None:
+    lines, seed_note = [], ""
+    for i, t in enumerate(west, 1):
+        gb = "—" if t["gb"] == 0 else f"{t['gb']:g}"
+        line = f"{i}. {t['name']} ({t['w']}-{t['l']}, {t['pct']:.3f}) GB: {gb}"
+        if t["id"] == JAZZ_BDL_ID:
+            line = f"**{line} ← 🎷**"
+            seed_note = ("✅ Playoff seed" if i <= 6 else
+                         "🎯 Play-In spot" if i <= 10 else "📉 Outside the picture") + f" (#{i})"
         lines.append(line)
-
-    return "\n".join(lines), jazz_pos
-
-
-def post_standings(west_teams):
-    table, jazz_pos = format_standings(west_teams)
-
-    seed_desc = ""
-    if jazz_pos:
-        if jazz_pos <= 6:
-            seed_desc = f"✅ Playoff seed #{jazz_pos}"
-        elif jazz_pos <= 10:
-            seed_desc = f"🎯 Play-In position #{jazz_pos}"
-        else:
-            seed_desc = f"📉 Outside playoff picture (#{jazz_pos})"
-
     embed = {
         "title": "📊 Western Conference Standings",
-        "description": f"{seed_desc}\n\n{table}",
-        "color": EMBED_COLOR,
-        "footer": {"text": "Jazz Hands 🎷 • Updated every Monday • Data via NBA.com"}
+        "description": f"{seed_note}\n\n" + "\n".join(lines),
+        "color": PURPLE,
+        "footer": {"text": "Jazz Hands 🎷 • Mondays • by win % (no tiebreakers)"},
     }
-
-    payload = {
-        "username": "Jazz Hands",
-        "embeds": [embed]
-    }
-
-    r = requests.post(WEBHOOK_URL, json=payload)
-    if r.status_code in (200, 204):
-        print("✅ Standings posted")
-    else:
-        print(f"❌ Failed: {r.status_code} {r.text}")
-
-
-def main():
-    teams = get_standings()
-    if teams:
-        post_standings(teams)
-    else:
-        print("Could not fetch standings.")
+    r = requests.post(WEBHOOK_URL, json={"username": "Jazz Hands", "embeds": [embed]}, timeout=20)
+    r.raise_for_status()
+    print("✅ Standings posted")
 
 
 if __name__ == "__main__":
-    main()
+    west = west_table(all_games(current_season()))
+    if not west:
+        print("No finished games yet this season.")
+    else:
+        post(west)

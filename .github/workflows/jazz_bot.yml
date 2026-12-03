@@ -30,3 +30,4 @@ jobs:
       - run: python scripts/standings.py
         env:
           WEBHOOK_ANALYTICS: ${{ secrets.WEBHOOK_ANALYTICS }}
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
